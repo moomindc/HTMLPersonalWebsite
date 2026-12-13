@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogWeave — CouchSurfer.co.uk</title>
+<meta name="description" content="LogWeave: merge many log files into one time-ordered, live-following, syntax-highlighted view. Detects each file's timestamp format, follows files as they grow, and reads the Windows Event Log beside your text logs.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#0f0c08;--ink2:#333;--ink3:#444;--ink4:#666;--ink5:#888;--bg:#f5f0e8;--bg2:#e8e0d0;--red:#c0392b;--ochre:#d4943a;--slate:#2c4a6e;--sage:#4a6741;--border:3px solid var(--ink);--shadow:5px 5px 0 var(--ink);--shadow-lg:8px 8px 0 var(--ink);--chrome:#1a1510;--chrome-t:#c8c0b0;}
+.dark{--ink:#f5f0e8;--ink2:#ccc;--ink3:#bbb;--ink4:#999;--ink5:#777;--bg:#0f0c08;--bg2:#1a1510;--border:3px solid #f5f0e8;--shadow:5px 5px 0 #f5f0e8;--shadow-lg:8px 8px 0 #f5f0e8;--chrome:#000000;--chrome-t:#a09880;}
+html{background:#f5f0e8;scroll-behavior:smooth;}
+html.dark{background:#0f0c08;}
+body{background:var(--bg);color:var(--ink);font-family:'Space Grotesk',sans-serif;transition:background 0.2s,color 0.2s;max-width:1440px;margin:0 auto;}
+.mono{font-family:'JetBrains Mono',monospace;}
+a{color:inherit;}
+code,kbd{font-family:'JetBrains Mono',monospace;font-size:0.85em;}
+code{background:var(--bg2);border:1px solid var(--ink4);padding:1px 5px;}
+kbd{border:2px solid var(--ink);padding:1px 6px;background:var(--bg2);white-space:nowrap;font-weight:700;}
+.bd-o{background-color:var(--ochre);background-image:radial-gradient(circle,rgba(15,12,8,0.4) 1.4px,transparent 1.4px);background-size:7px 7px;}
+.bd-r{background-color:var(--red);background-image:radial-gradient(circle,rgba(15,12,8,0.35) 3px,transparent 3px);background-size:10px 10px;}
+.bd-s{background-color:var(--slate);background-image:radial-gradient(circle,rgba(255,255,255,0.2) 1.3px,transparent 1.3px);background-size:7px 7px;}
+.bd-g{background-color:var(--sage);background-image:radial-gradient(circle,rgba(255,255,255,0.18) 1.2px,transparent 1.2px);background-size:6px 6px;}
+/* nav */
+header{border-bottom:var(--border);display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;min-height:64px;background:var(--bg);}
+.h-name{font-size:1.3rem;font-weight:900;letter-spacing:-0.03em;padding:0 1.4rem;border-right:var(--border);display:flex;align-items:center;background:var(--ink);color:var(--bg);}
+.h-name a{color:inherit;text-decoration:none;}
+.h-sub{display:flex;align-items:center;padding:0 1.4rem;font-size:0.75rem;color:var(--ink4);font-family:'JetBrains Mono',monospace;letter-spacing:0.02em;border-right:var(--border);}
+nav{display:flex;}
+nav a{display:flex;align-items:center;height:100%;padding:0 1.1rem;font-size:0.78rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;color:var(--ink);border-right:var(--border);transition:opacity 0.1s;}
+nav a:hover{opacity:0.72;}
+nav a.n1{background-color:var(--ochre);background-image:radial-gradient(circle,rgba(15,12,8,0.4) 1.4px,transparent 1.4px);background-size:7px 7px;color:#0f0c08;}
+nav a.n2{background-color:var(--red);background-image:radial-gradient(circle,rgba(15,12,8,0.35) 3px,transparent 3px);background-size:10px 10px;color:#f5f0e8;}
+nav a.n5{background:var(--ink);color:var(--bg);}
+.dm-btn{display:flex;align-items:center;height:100%;padding:0 1rem;font-size:0.78rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;background:transparent;border:none;border-left:var(--border);color:var(--ink);cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:background 0.1s,color 0.1s;}
+.dm-btn:hover{background:var(--ink);color:var(--bg);}
+/* sub nav */
+.subnav{display:flex;overflow-x:auto;border-bottom:var(--border);background:var(--bg2);font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;scrollbar-width:none;}
+.subnav::-webkit-scrollbar{display:none;}
+.subnav a{padding:10px 16px;text-decoration:none;white-space:nowrap;border-right:2px solid var(--ink);color:var(--ink);}
+.subnav a:hover{background:var(--ink);color:var(--bg);}
+/* buttons + tags */
+.btn{font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:10px 18px;border:var(--border);box-shadow:var(--shadow);cursor:pointer;text-decoration:none;display:inline-block;transition:transform 0.1s,box-shadow 0.1s;background:var(--bg);color:var(--ink);}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-lg);}
+.btn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--ink);}
+.btn-fill{background:var(--ink);color:var(--bg);}
+.btn-fill:hover{background:var(--red);color:#f5f0e8;border-color:var(--red);}
+.btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:1.6rem;}
+.tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;padding:2px 8px;border:2px solid var(--ink);}
+.tag-o{background:var(--ochre);color:#0f0c08;}.tag-s{background:var(--slate);color:#f5f0e8;}.tag-r{background:var(--red);color:#f5f0e8;}.tag-g{background:var(--sage);color:#f5f0e8;}
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1fr;border-bottom:var(--border);}
+.hero-left{padding:2.75rem 2.5rem;border-right:var(--border);}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:0.7rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink5);margin-bottom:1.2rem;}
+.hero-h1{font-size:clamp(2.4rem,5vw,4.2rem);font-weight:900;line-height:0.95;letter-spacing:-0.04em;margin-bottom:1.25rem;}
+.hero-mark{display:inline-block;background-color:var(--ochre);background-image:radial-gradient(circle,rgba(15,12,8,0.35) 1.3px,transparent 1.3px);background-size:6px 6px;border:var(--border);padding:0 0.2em;box-shadow:var(--shadow);color:#0f0c08;}
+.hero-body{font-size:1rem;line-height:1.75;color:var(--ink3);max-width:520px;border-left:4px solid var(--ink);padding-left:1rem;}
+.hero-right{background:var(--bg2);display:flex;align-items:center;justify-content:center;padding:2rem;position:relative;overflow:hidden;}
+.hero-right::before{content:"";position:absolute;inset:0;opacity:.5;background-image:radial-gradient(circle,rgba(15,12,8,0.18) 1.4px,transparent 1.4px);background-size:9px 9px;}
+.hero-right .flow-art{position:relative;width:100%;max-width:440px;border:var(--border);box-shadow:var(--shadow-lg);background:var(--bg);font-family:'JetBrains Mono',monospace;font-size:0.72rem;}
+.flow-art .row{display:grid;grid-template-columns:10px 1fr;border-bottom:2px solid var(--ink);}
+.flow-art .row:last-child{border-bottom:none;}
+.flow-art .bar{border-right:2px solid var(--ink);}
+.flow-art .txt{padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.flow-art .txt b{font-weight:700;}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:var(--border);}
+.stat{padding:1.3rem 1.2rem;border-right:var(--border);text-align:center;}
+.stat:last-child{border-right:none;}
+.stat b{display:block;font-size:2.1rem;font-weight:900;letter-spacing:-0.04em;line-height:1;}
+.stat span{font-family:'JetBrains Mono',monospace;font-size:0.62rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink4);display:block;margin-top:6px;}
+/* flow */
+.flow{display:flex;align-items:center;padding:1rem 1.5rem;border-bottom:var(--border);background:var(--bg2);overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;}
+.flow span{white-space:nowrap;}
+.flow .node{border:2px solid var(--ink);padding:4px 10px;background:var(--bg);}
+.flow .arrow{padding:0 10px;color:var(--ink4);}
+/* section scaffolding */
+.sec-head{padding:2.2rem 2.5rem 0;}
+.cell-label{font-family:'JetBrains Mono',monospace;font-size:0.62rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink5);margin-bottom:0.6rem;}
+h2{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:900;letter-spacing:-0.03em;line-height:1.05;margin-bottom:.7rem;}
+h3{font-size:1.2rem;font-weight:900;letter-spacing:-0.02em;margin-bottom:.5rem;}
+p{font-size:0.92rem;line-height:1.7;color:var(--ink3);}
+p+p{margin-top:.8rem;}
+section{border-bottom:var(--border);}
+/* feature rows */
+.feat{display:grid;grid-template-columns:1fr 1fr;border-bottom:var(--border);}
+.feat-text{padding:2.4rem 2.5rem;position:relative;overflow:hidden;}
+.feat-img{padding:2rem;display:flex;align-items:center;justify-content:center;background:var(--bg2);border-left:var(--border);}
+.feat.flip .feat-text{order:2;}
+.feat.flip .feat-img{order:1;border-left:none;border-right:var(--border);}
+.feat ul{margin:.9rem 0 0 1.1rem;font-size:0.9rem;line-height:1.7;color:var(--ink3);}
+.feat li{margin-bottom:.35rem;}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:1rem;}
+.pill{font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:700;border:2px solid var(--ink);padding:3px 8px;background:var(--bg);}
+.callout{margin-top:1.1rem;border:var(--border);box-shadow:var(--shadow);padding:.9rem 1.1rem;background:var(--bg2);}
+.callout b{font-weight:900;}
+.callout p{font-size:.85rem;}
+/* card grids */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);margin-top:1.8rem;border-top:var(--border);}
+.grid.g2{grid-template-columns:repeat(2,1fr);}
+.cell{border-right:var(--border);border-bottom:var(--border);padding:1.5rem;position:relative;overflow:hidden;}
+.grid .cell:nth-child(3n){border-right:none;}
+.grid.g2 .cell:nth-child(2n){border-right:none;}
+.cell p{font-size:.84rem;line-height:1.6;}
+.corner-tri{position:absolute;bottom:-1px;right:-1px;width:38px;height:38px;clip-path:polygon(100% 0,100% 100%,0 100%);}
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:1.5rem 2.5rem 2.2rem;border:var(--border);box-shadow:var(--shadow);}
+table{border-collapse:collapse;width:100%;font-size:.85rem;background:var(--bg);}
+th,td{text-align:left;padding:10px 14px;border-bottom:2px solid var(--ink);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+th{background:var(--ink);color:var(--bg);font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;}
+td:first-child{white-space:nowrap;font-weight:700;}
+/* status list */
+.pad{padding:0 2.5rem 2.2rem;}
+.issues{list-style:none;margin:0;}
+.issues li{padding:.8rem 0;border-bottom:2px dotted var(--ink4);font-size:.88rem;line-height:1.6;color:var(--ink3);}
+.issues li:last-child{border-bottom:none;}
+.issues b{color:var(--ink);}
+/* download band */
+.dl{display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:center;padding:2.6rem 2.5rem;background:var(--red);background-image:radial-gradient(circle,rgba(15,12,8,0.3) 3px,transparent 3px);background-size:12px 12px;border-bottom:var(--border);color:#f5f0e8;}
+.dl h2{color:#f5f0e8;margin-bottom:.4rem;}
+.dl p{color:#f5f0e8;max-width:560px;}
+.dl .hash{font-family:'JetBrains Mono',monospace;font-size:.62rem;word-break:break-all;margin-top:.8rem;opacity:.9;max-width:560px;}
+.dl .btn{background:#f5f0e8;color:#0f0c08;border-color:#0f0c08;box-shadow:5px 5px 0 #0f0c08;}
+.dl .btn:hover{background:#0f0c08;color:#f5f0e8;}
+/* divider + footer */
+.divider{display:grid;grid-template-columns:3fr 2fr 1fr 2fr;height:12px;border-top:3px solid var(--chrome);border-bottom:3px solid var(--chrome);}
+.divider div{border-right:2px solid var(--chrome);}.divider div:last-child{border-right:none;}
+footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:1.25rem 1.5rem;background:var(--chrome);}
+.dark footer{background:#0f0c08;}
+.f-name{font-size:0.95rem;font-weight:900;letter-spacing:-0.02em;color:var(--chrome-t);}
+.f-meta{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:#777;margin-top:2px;}
+.f-links{display:flex;gap:12px;}
+.f-links a{font-family:'JetBrains Mono',monospace;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#777;text-decoration:none;}
+.f-links a:hover{color:var(--ochre);}
+/* responsive */
+@media(max-width:960px){header{grid-template-columns:auto 1fr;}.h-sub{display:none;}}
+@media(max-width:820px){
+  .hero,.feat{grid-template-columns:1fr;}
+  .hero-left{border-right:none;border-bottom:var(--border);padding:2rem 1.4rem;}
+  .feat-img,.feat.flip .feat-img{order:2;border-left:none;border-right:none;border-top:var(--border);}
+  .feat.flip .feat-text{order:1;}
+  .feat-text,.sec-head{padding-left:1.4rem;padding-right:1.4rem;}
+  .stats{grid-template-columns:1fr;}
+  .stat{border-right:none;border-bottom:var(--border);}
+  .stat:last-child{border-bottom:none;}
+  .grid,.grid.g2{grid-template-columns:1fr;}
+  .grid .cell,.grid.g2 .cell{border-right:none!important;}
+  .tbl-wrap{margin-left:1.4rem;margin-right:1.4rem;}
+  .pad{padding-left:1.4rem;padding-right:1.4rem;}
+  .dl{grid-template-columns:1fr;padding:2rem 1.4rem;}
+}
+@media(max-width:640px){
+  header{display:flex;flex-wrap:wrap;}
+  .h-name{flex:0 0 100%;border-right:none;border-bottom:var(--border);padding:1rem 1.4rem;}
+  nav{flex:0 0 100%;overflow-x:auto;scrollbar-width:none;}
+  nav::-webkit-scrollbar{display:none;}
+  nav a{height:44px;white-space:nowrap;flex-shrink:0;}
+  .dm-btn{flex-shrink:0;}
+  .hero-h1{font-size:clamp(1.9rem,9vw,2.6rem);}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="h-name"><a href="../index.html">CouchSurfer.co.uk</a></div>
+  <div class="h-sub">Travel · Encryption · Running · Programing · Spain · Cyber · Building in public</div>
+  <nav>
+    <a href="../projects.html" class="n1">Projects</a>
+    <a href="../writing.html" class="n2">Writing</a>
+    <a href="../about.html" class="n5">Contact</a>
+    <button class="dm-btn" id="dmb" onclick="toggleDark()">&#9680; Dark</button>
+  </nav>
+</header>
+
+<div class="subnav">
+  <a href="#merge">Merge</a><a href="#follow">Follow</a><a href="#eventlog">Event Log</a><a href="#read">Read</a><a href="#status">Status</a><a href="#start">Get it</a>
+</div>
+
+<section class="hero" style="border-bottom:var(--border);">
+  <div class="hero-left">
+    <p class="hero-eyebrow">Windows · Python · PySide6 · v1.1 · 2026</p>
+    <h1 class="hero-h1">Many logs.<br><span class="hero-mark">One timeline.</span></h1>
+    <p class="hero-body">Drop log files on the window and see what happened, in true time order, as it happens. Each file's timestamp format is worked out for you, the files are followed as they grow, and the Windows Event Log is woven in beside your text logs.</p>
+    <div class="btns">
+      <a href="#start" class="btn btn-fill">Download for Windows →</a>
+      <a href="https://github.com/moomindc/pythonLogWeave" class="btn" rel="noopener noreferrer">Source on GitHub</a>
+    </div>
+    <div class="pills">
+      <span class="tag tag-o">Windows 10/11</span><span class="tag tag-s">Python 3.12+</span><span class="tag tag-g">MIT licence</span>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="flow-art" aria-label="Three log sources merged into one time-ordered view">
+      <div class="row"><div class="bar" style="background:var(--ochre);"></div><div class="txt">10:02:11 <b>app.log</b> started</div></div>
+      <div class="row"><div class="bar" style="background:var(--slate);"></div><div class="txt">10:02:12 <b>svc.log</b> connected</div></div>
+      <div class="row"><div class="bar" style="background:var(--red);"></div><div class="txt">10:02:12 <b>Security</b> logon failed</div></div>
+      <div class="row"><div class="bar" style="background:var(--sage);"></div><div class="txt">10:02:14 <b>app.log</b> retry 1 of 3</div></div>
+      <div class="row"><div class="bar" style="background:var(--ochre);"></div><div class="txt">10:02:19 <b>app.log</b> gave up</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><b>1,716</b><span>tests, green on Windows and Linux</span></div>
+  <div class="stat"><b>824 ms</b><span>warm start, measured</span></div>
+  <div class="stat"><b>55</b><span>functional requirements</span></div>
+</div>
+
+<div class="flow">
+  <span class="node">Drop files</span><span class="arrow">→</span>
+  <span class="node">Format detected</span><span class="arrow">→</span>
+  <span class="node">Merged in time order</span><span class="arrow">→</span>
+  <span class="node">Follows as they grow</span><span class="arrow">→</span>
+  <span class="node">Search &amp; copy</span>
+</div>
+
+<!-- MERGE -->
+<section id="merge">
+  <div class="sec-head"><p class="cell-label">01 · Merge</p><h2>Every line, in true time order</h2></div>
+  <div class="feat" style="margin-top:1.6rem;border-top:var(--border);">
+    <div class="feat-text">
+      <div class="corner-tri bd-o"></div>
+      <p>Logs from different machines and programs rarely agree on how they write a timestamp. LogWeave works out each file's format on its own, then interleaves every entry by when it happened, not by which file it came from.</p>
+      <ul>
+        <li>Drop one or more files, or a folder, on the window.</li>
+        <li>The left dock lists each source with its lane colour, entry count and detected format. Untick one to hide its rows without closing it.</li>
+        <li>Multi-line entries are painted in full, and each source can have its own time offset.</li>
+      </ul>
+      <div class="pills">
+        <span class="pill">auto-detected timestamps</span><span class="pill">multi-line entries</span><span class="pill">per-source offsets</span><span class="pill">gzipped .gz</span><span class="pill">folders, one level deep</span>
+      </div>
+      <div class="callout"><b>Big files stay usable.</b>
+        <p>The engine is built for kilobytes up to multiple gigabytes. Numbers at scale are in <code>docs/PERFORMANCE.md</code> in the project.</p></div>
+    </div>
+    <div class="feat-img"><div class="flow-art" style="max-width:100%;">
+      <div class="row"><div class="bar" style="background:var(--ochre);"></div><div class="txt">lane colour · source · format</div></div>
+      <div class="row"><div class="bar" style="background:var(--slate);"></div><div class="txt">one time-ordered view across every file</div></div>
+      <div class="row"><div class="bar" style="background:var(--red);"></div><div class="txt">severity bar on the left edge</div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- FOLLOW -->
+<section id="follow">
+  <div class="sec-head"><p class="cell-label">02 · Follow</p><h2>Live, like tail, but across many files</h2></div>
+  <div class="grid g2">
+    <div class="cell"><div class="corner-tri bd-s"></div><h3>Follows growing files</h3><p>New lines appear in the merged view as they are written, in time order with everything else.</p></div>
+    <div class="cell"><div class="corner-tri bd-r"></div><h3>Rotation and truncation</h3><p>When a log is rotated or truncated, LogWeave keeps following the new file rather than stopping.</p></div>
+  </div>
+</section>
+
+<!-- EVENT LOG -->
+<section id="eventlog">
+  <div class="sec-head"><p class="cell-label">03 · Event Log</p><h2>The Windows Event Log, beside your text logs</h2></div>
+  <div class="feat" style="margin-top:1.6rem;border-top:var(--border);">
+    <div class="feat-img" style="order:1;border-left:none;border-right:var(--border);"><div class="flow-art" style="max-width:100%;">
+      <div class="row"><div class="bar" style="background:var(--sage);"></div><div class="txt">saved <b>.evtx</b> file · drop it on the window</div></div>
+      <div class="row"><div class="bar" style="background:var(--red);"></div><div class="txt">live channel · File → Open Event Log…</div></div>
+    </div></div>
+    <div class="feat-text" style="order:2;">
+      <div class="corner-tri bd-g"></div>
+      <p>Open a saved <code>.evtx</code> file, or a live channel from <b>File → Open Event Log…</b>. Its events are woven in with your text logs in time order, and a live channel can be followed the same way a growing file is.</p>
+      <p>If events were missed while a channel was not being read, LogWeave says so rather than hiding the gap.</p>
+      <div class="callout"><b>Reading a channel has a cost.</b>
+        <p>Event Viewer's sentence for an event is built from the publisher's template, so descriptions cost time. The dialog asks for a channel, a time range and a severity floor, and says what the choice will cost before you pick. The default is the last 24 hours.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- READ -->
+<section id="read">
+  <div class="sec-head"><p class="cell-label">04 · Read</p><h2>Find the row, copy the right text</h2></div>
+  <div class="grid">
+    <div class="cell"><div class="corner-tri bd-o"></div><h3>Search &amp; filter</h3><p>Search, filters and selection, plus minimap and timeline strips to see where the activity is.</p></div>
+    <div class="cell"><div class="corner-tri bd-s"></div><h3>Lanes &amp; severity</h3><p>One lane per source in the gutter, and a severity bar on the left edge, so errors are findable without reading the level word.</p></div>
+    <div class="cell"><div class="corner-tri bd-r"></div><h3>Profiles &amp; bookmarks</h3><p>Save profiles, bookmark places, and pick up your recent files again the next time you open it.</p></div>
+  </div>
+  <div class="tbl-wrap" style="margin-top:2rem;">
+    <table>
+      <tr><th>Key</th><th>Does</th></tr>
+      <tr><td><kbd>Ctrl+C</kbd></td><td>Copy the selected rows with <code>app.log:1</code> attribution</td></tr>
+      <tr><td><kbd>Ctrl+Shift+C</kbd></td><td>Copy the same rows verbatim, with no attribution and no timestamp column</td></tr>
+      <tr><td>Edit ▸ Copy As</td><td>The same rows as a Markdown table, as CSV, or exactly as displayed</td></tr>
+      <tr><td><kbd>Ctrl+A</kbd></td><td>Select all. A copy past 200 000 rows is refused rather than truncated</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- STATUS -->
+<section id="status">
+  <div class="sec-head"><p class="cell-label">Status</p><h2>What is still owed</h2>
+    <p style="max-width:720px;">Version 1.1 complete in December.</p></div>
+  <div class="pad" style="padding-top:1.4rem;">
+    <ul class="issues">
+      <li><b>Code signing.</b> The mechanism is built, but the certificate is still to be bought. Builds are unsigned, so SmartScreen warns about them.</li>
+      <li><b>Not yet built:</b> SSH and SFTP sources, and a syslog listener.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<div class="dl" id="start">
+  <div>
+    <p class="cell-label" style="color:#f5f0e8;opacity:.8;">Get it</p>
+    <h2>LogWeave 1.1 for Windows</h2>
+    <p>Install it with the setup file. It needs no admin rights, adds a Start menu entry and an uninstaller, and a newer setup upgrades it in place. Or download the zip, extract it somewhere you will keep and run <b>LogWeave\LogWeave.exe</b>. No Python needed.</p>
+    <p class="hash">Installer SHA-256: e865e4aeef59e26fea4e166cb916aa3842306b0e7284a258547e41543f848154<br>Zip SHA-256: b3f376ab8d32d898d84c7cdb37008c700c5dc5800eddcbc7d7636251c36ae73f</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <a class="btn" href="https://pub-5e8b445188a24ebabb5033e3380accd9.r2.dev/LogWeave-1.1-setup.exe" rel="noopener noreferrer">Download installer (.exe) →</a>
+    <a class="btn" href="https://pub-5e8b445188a24ebabb5033e3380accd9.r2.dev/LogWeave-1.1-win64.zip" rel="noopener noreferrer">Download .zip</a>
+    <a class="btn" href="../downloads/LogWeave-1.1-win64.zip.sha256">Checksum file</a>
+    <a class="btn" href="https://github.com/moomindc/pythonLogWeave" rel="noopener noreferrer">Source on GitHub</a>
+  </div>
+</div>
+
+<section>
+  <div class="pad" style="padding-top:1.6rem;">
+    <h3>First run</h3>
+    <p>The builds are not code-signed, so Windows SmartScreen may say it "protected your PC" the first time. Choose <b>More info → Run anyway</b>. The warning is about the missing signature, not about what the program does.</p>
+    <p>The project's full documentation, including how to run it from source and build the zip and installer yourself, is on <a href="https://github.com/moomindc/pythonLogWeave">GitHub</a>.</p>
+  </div>
+</section>
+
+<div class="divider"><div class="bd-r"></div><div style="background:var(--chrome);"></div><div class="bd-o"></div><div class="bd-s"></div></div>
+<footer>
+  <div>
+    <div class="f-name">Daniel Clift</div>
+    <div class="f-meta">Inspired by <span class="f-links"><a href="https://en.wikipedia.org/wiki/Brutalist_architecture">Brutalism</a>, <a href="https://en.wikipedia.org/wiki/Abstract_expressionism">Abstract expressionism</a>, <a href="https://en.wikipedia.org/wiki/Pop_art">Pop art</a></span></div>
+  </div>
+  <div class="f-links"><a href="https://github.com/moomindc?tab=repositories">GitHub</a><a href="https://www.linkedin.com/in/danielclift/">LinkedIn</a><a href="mailto:dan@couchsurfer.co.uk">Email</a></div>
+</footer>
+<script>
+function applyDark(d){document.body.classList.toggle('dark',d);document.documentElement.classList.toggle('dark',d);document.getElementById('dmb').textContent=d?'◑ Light':'◐ Dark';}
+function toggleDark(){applyDark(!document.body.classList.contains('dark'));}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "subtitle": "What I'm up to (if I remember to actually update this)",
+  "items": [
+    {
+      "key": "Building",
+      "style": "raw",
+      "list": [
+        "ClipMonster, Claude Useage and LogWeave are now all fully working.  I am rather proud of the results"
+      ]
+    },
+    {
+      "key": "Exploring",
+      "style": "ink",
+      "list": [
+        "Still thinking about MacOS and also Linux ports and thinking about using a opensource self hosted alternative to music subscriptions"
+      ]
+    },
+    {
+      "key": "Travel",
+      "style": "slate",
+      "text": "Went to Belfast and Dublin, retained my BA gold card for the year"
+    },
+    {
+      "key": "Media",
+      "style": "ochre",
+      "list": [
+        "The Capture season two and ...",
+        "Lionesses",
+        ]
+    },
+    {
+      "key": "Exercise",
+      "style": "sage",
+      "text": "Achieved a sub 55 minute 10km now want a sub 50 minute one"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "projects": [
     "clipmonster",
+    "logweave",
     "mitosis",
     "audio-to-transcript",
     "claude-usage-bar",
