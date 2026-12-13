@@ -5,7 +5,6 @@
   "version": "1.0",
   "language": "Python",
   "status": "complete",
-  "featured": 3,
   "links": [
     { "label": "View project", "url": "https://github.com/moomindc/PythonMitosis" }
   ]

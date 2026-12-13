@@ -5,6 +5,7 @@
   "version": "1.1",
   "language": "Python",
   "status": "in-progress",
+    "featured": 3,
   "links": [
     {
       "label": "Project page",
